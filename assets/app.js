@@ -146,7 +146,7 @@
     if (!box) return;
     var list = agendaSource().filter(function (a) { return a.status !== "closed"; });
     if (!list.length) {
-      box.innerHTML = '<p class="hint">지금은 진행 중인 안건이 없습니다. 회장님께 문의해 주세요.</p>';
+      box.innerHTML = '<p class="hint">지금은 진행 중인 안건이 없습니다. 관리자에게 문의해 주세요.</p>';
       return;
     }
     box.innerHTML = list.map(function (a, i) {
@@ -565,7 +565,7 @@
       doneCard.hidden = false;
       doneCard.removeAttribute("hidden");
       if (mode === "live") {
-        $("doneText").innerHTML = "제출 내용이 <b>구글 시트에 저장</b>되었습니다.<br>회장님이 확인 후 관리단에 제출합니다. 감사합니다.";
+        $("doneText").innerHTML = "제출 내용이 <b>구글 시트에 저장</b>되었습니다.<br>관리자가 확인 후 관리단에 제출합니다. 감사합니다.";
       } else {
         $("doneText").innerHTML = "지금은 <b>테스트 모드</b>라 이 기기에만 저장되었습니다.<br>(구글 시트 연결 후 실제 접수로 전달됩니다.)";
       }

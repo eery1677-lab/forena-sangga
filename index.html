@@ -19,8 +19,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="포레나 번영회">
 
-<link rel="stylesheet" href="assets/style.css?v=20261201g">
-<script src="config.js?v=20261201g"></script>
+<link rel="stylesheet" href="assets/style.css?v=20261201h">
+<script src="config.js?v=20261201h"></script>
 </head>
 <body>
 
@@ -49,7 +49,7 @@
       <span class="tab-ico" aria-hidden="true">📢</span><span>건의함</span>
     </button>
     <button type="button" class="tab" role="tab" id="tab-admin" aria-selected="false" aria-controls="panel-admin" data-tab="admin">
-      <span class="tab-ico" aria-hidden="true">🔒</span><span>회장님</span>
+      <span class="tab-ico" aria-hidden="true">🔒</span><span>관리자</span>
     </button>
     </div>
   </nav>
@@ -176,7 +176,7 @@
       <div class="card done-card" id="doneCard" hidden>
         <div class="done-ico" aria-hidden="true">✓</div>
         <h3>제출이 완료되었습니다</h3>
-        <p id="doneText">소중한 참여 감사합니다. 회장님이 확인 후 관리단에 제출합니다.</p>
+        <p id="doneText">소중한 참여 감사합니다. 관리자가 확인 후 관리단에 제출합니다.</p>
         <button type="button" class="btn btn-ghost" id="againBtn">다른 점포 서명하기</button>
       </div>
     </section>
@@ -196,7 +196,7 @@
     <section class="panel" id="panel-feedback" role="tabpanel" aria-labelledby="tab-feedback" hidden>
       <div class="card lead">
         <h2 class="card-title">상인 애로사항 · 건의함</h2>
-        <p class="lead-text">매장 운영이나 상가에서 불편하신 점을 남겨 주세요. 회장님이 확인합니다.</p>
+        <p class="lead-text">매장 운영이나 상가에서 불편하신 점을 남겨 주세요. 관리자가 확인합니다.</p>
       </div>
 
       <form id="feedbackForm" novalidate>
@@ -225,7 +225,7 @@
           </div>
           <label class="check-strong">
             <input type="checkbox" id="fbPrivate">
-            <span>비공개로 접수합니다 <span class="opt">(회장님만 확인)</span></span>
+            <span>비공개로 접수합니다 <span class="opt">(관리자만 확인)</span></span>
           </label>
         </div>
 
@@ -237,16 +237,16 @@
       <div class="card done-card" id="fbDoneCard" hidden>
         <div class="done-ico" aria-hidden="true">✓</div>
         <h3>접수되었습니다</h3>
-        <p>남겨 주신 내용은 회장님이 확인합니다. 감사합니다.</p>
+        <p>남겨 주신 내용은 관리자가 확인합니다. 감사합니다.</p>
         <button type="button" class="btn btn-ghost" id="fbAgainBtn">한 건 더 보내기</button>
       </div>
     </section>
 
-    <!-- ============ 4. 회장님 관리자 ============ -->
+    <!-- ============ 4. 관리자 ============ -->
     <section class="panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
 
       <div class="card lead" id="adminLogin">
-        <h2 class="card-title">회장님 관리자 모드</h2>
+        <h2 class="card-title">관리자 모드</h2>
         <p class="lead-text">제출된 동의서·건의사항은 관리자 PIN을 입력해야 볼 수 있습니다.</p>
         <div class="field">
           <label for="pinInput">관리자 PIN</label>
@@ -400,8 +400,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/data.js?v=20261201g"></script>
-<script src="assets/app.js?v=20261201g"></script>
+<script src="assets/data.js?v=20261201h"></script>
+<script src="assets/app.js?v=20261201h"></script>
 <script>
   // 홈 화면에 추가한 앱이 오프라인에서도 열리도록 서비스 워커 등록 (https 에서만)
   if ("serviceWorker" in navigator && location.protocol === "https:") {
