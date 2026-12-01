@@ -895,6 +895,15 @@
       return;
     }
     box.innerHTML = list.map(function (a, i) {
+      var actions = supported
+        ? '<div class="ag-row-actions">' +
+            '<span class="tag ' + (a.status === "closed" ? "closed" : "live") + '">' +
+              (a.status === "closed" ? "마감" : "진행 중") + '</span>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-ag-edit="' + esc(a.id) + '">수정</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-ag-toggle="' + esc(a.id) + '">' +
+              (a.status === "closed" ? "다시 열기" : "마감") + '</button>' +
+          '</div>'
+        : '';
       return '<div class="ag-row' + (a.status === "closed" ? " is-closed" : "") + '">' +
         '<div class="ag-row-main">' +
           '<span class="ag-no">' + (a.no || (i + 1)) + '</span>' +
@@ -904,13 +913,7 @@
             (a.defaultChecked ? '<span class="ag-sub">기본 체크됨</span>' : '') +
           '</div>' +
         '</div>' +
-        '<div class="ag-row-actions">' +
-          '<span class="tag ' + (a.status === "closed" ? "closed" : "live") + '">' +
-            (a.status === "closed" ? "마감" : "진행 중") + '</span>' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-ag-edit="' + esc(a.id) + '">수정</button>' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-ag-toggle="' + esc(a.id) + '">' +
-            (a.status === "closed" ? "다시 열기" : "마감") + '</button>' +
-        '</div>' +
+        actions +
       '</div>';
     }).join("");
   }
