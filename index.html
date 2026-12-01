@@ -19,8 +19,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="포레나 번영회">
 
-<link rel="stylesheet" href="assets/style.css?v=20261201k">
-<script src="config.js?v=20261201k"></script>
+<link rel="stylesheet" href="assets/style.css?v=20261201l">
+<script src="config.js?v=20261201l"></script>
 </head>
 <body>
 
@@ -34,7 +34,7 @@
         <span>상가번영회 공식 포털</span>
       </div>
     </div>
-    <p class="header-note">전북 전주시 덕진구 세병로 21 · 상가 2동 136호</p>
+    <p class="header-note">전북 전주시 덕진구 세병로 21 · 에코시티 포레나 상가</p>
   </header>
 
   <nav class="tabbar" role="tablist" aria-label="주요 메뉴">
@@ -280,6 +280,33 @@
           <p class="hint" id="adminUpdated"></p>
         </div>
 
+        <details class="card admin-guide" id="adminGuide">
+          <summary>
+            <span class="guide-title">📖 관리자 이용 안내</span>
+            <span class="block-sub">처음 여실 때 한 번만 읽어 보세요</span>
+          </summary>
+          <ul class="guide-list">
+            <li>
+              <strong>접수 현황 &amp; 인쇄용 연명부 PDF</strong> — 위「안건별로 보기」에서 특정 안건을 고른 뒤
+              <b>🖨 인쇄용 연명부 PDF</b>를 누르면 그 안건에 동의한 점포만 A4 연명부로 출력됩니다.
+              (인쇄 창에서 “PDF로 저장”을 고르면 파일로 받을 수 있습니다.)
+            </li>
+            <li>
+              <strong>안건 관리</strong> — 새 안건을 추가하면 상인들 전자서명 화면에 바로 반영됩니다.
+              끝난 안건은 <b>마감</b>을 누르면 방문자 화면에서만 숨겨지고, 구글 시트와 접수 기록에는 그대로 남습니다.
+            </li>
+            <li>
+              <strong>공지 등록 및 숨김/수정</strong> — 위「공지 등록」으로 바로 새 글을 올릴 수 있습니다.
+              올린 공지를 내리거나 수정할 때는 연결된 구글 시트의 <b>Notices</b> 탭에서 <b>공개</b> 칸을 <b>N</b>으로
+              바꾸거나 행을 수정하면 됩니다.
+            </li>
+            <li>
+              <strong>보관·파기</strong> — 제출된 서명과 건의사항은 대표님 구글 시트에만 저장됩니다.
+              안건 제출이 끝나면 시트 데이터를 정리·파기해 주세요.
+            </li>
+          </ul>
+        </details>
+
         <div class="card">
           <h3 class="block-title">📝 안건 관리 <span class="block-sub">전자서명 화면 안건</span></h3>
           <p class="hint">여기서 추가한 안건이 상인들 전자서명 화면에 <b>바로</b> 나옵니다. 마감하면 방문자에게는 보이지 않고 접수 기록에만 남습니다.</p>
@@ -407,8 +434,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/data.js?v=20261201k"></script>
-<script src="assets/app.js?v=20261201k"></script>
+<script src="assets/data.js?v=20261201l"></script>
+<script src="assets/app.js?v=20261201l"></script>
 <script>
   // 홈 화면에 추가한 앱이 오프라인에서도 열리도록 서비스 워커 등록 (https 에서만)
   if ("serviceWorker" in navigator && location.protocol === "https:") {
