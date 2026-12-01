@@ -95,6 +95,7 @@
       if (history.replaceState) history.replaceState(null, "", "#" + name);
       window.scrollTo(0, 0);
     }
+    if (name === "sign" && pad.canvas && pad.canvas.width < 10) padResize();
     if (name === "notices") renderNotices();
     if (name === "admin" && state.pin && !state.loaded) loadAdmin();
   }
@@ -800,6 +801,11 @@
 
   function doPrint() {
     var list = state.signatures.slice();
+    if (!list.length && state.live) {
+      toast("접수 목록을 먼저 불러옵니다. 잠시 후 다시 눌러 주세요.");
+      loadAdmin();
+      return;
+    }
     list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
     if (!list.length) { toast("출력할 동의서가 없습니다."); return; }
     buildPrint(list, "상가 관리비 공개 및 주차수익 차감 요구 · 회장 선출 추인 연명부");
