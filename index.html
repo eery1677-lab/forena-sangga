@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12274a">
+<title>에코시티 포레나 상가번영회</title>
+<meta name="description" content="에코시티 포레나 상가번영회 공식 포털 — 전자서명·동의, 공지·관리비 자료실, 상인 건의함">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="assets/style.css">
+<script src="config.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">포</span>
+      <div class="brand-text">
+        <strong>에코시티 포레나 상가번영회</strong>
+        <span>상가번영회 공식 포털</span>
+      </div>
+    </div>
+    <p class="header-note">전북 전주시 덕진구 세병로 21 · 상가 2동 136호</p>
+  </header>
+
+  <nav class="tabbar" role="tablist" aria-label="주요 메뉴">
+    <button type="button" class="tab is-active" role="tab" id="tab-sign" aria-selected="true" aria-controls="panel-sign" data-tab="sign">
+      <span class="tab-ico" aria-hidden="true">✍️</span><span>전자서명</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-notices" aria-selected="false" aria-controls="panel-notices" data-tab="notices">
+      <span class="tab-ico" aria-hidden="true">📋</span><span>공지·자료</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-feedback" aria-selected="false" aria-controls="panel-feedback" data-tab="feedback">
+      <span class="tab-ico" aria-hidden="true">📢</span><span>건의함</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-admin" aria-selected="false" aria-controls="panel-admin" data-tab="admin">
+      <span class="tab-ico" aria-hidden="true">🔒</span><span>회장님</span>
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- ============ 1. 전자서명·동의 ============ -->
+    <section class="panel is-active" id="panel-sign" role="tabpanel" aria-labelledby="tab-sign">
+
+      <div class="card lead">
+        <h2 class="card-title">상가번영회 안건 전자 동의</h2>
+        <p class="lead-text">
+          카카오톡으로 받으신 링크입니다. <strong>30초</strong>면 끝납니다.<br>
+          점포당 <strong>1명(대표자·점주)</strong>이 직접 작성해 주세요.
+        </p>
+        <div class="status-line" id="modeLine" hidden>
+          <span class="dot"></span><span id="modeText"></span>
+        </div>
+      </div>
+
+      <form id="signForm" novalidate autocomplete="on">
+
+        <div class="card">
+          <h3 class="block-title"><span class="step">1</span> 동의할 안건을 선택해 주세요</h3>
+
+          <label class="agenda">
+            <input type="checkbox" name="agenda" value="A1" checked>
+            <span class="agenda-body">
+              <span class="agenda-no">안건 1</span>
+              <span class="agenda-title">에코시티 포레나 상가번영회 회장(안일) 선출 추인 동의</span>
+              <span class="agenda-desc">전임 회장 사임에 따라 후임 회장으로 선출된 <strong>안일</strong> 님의 취임을 추인합니다.</span>
+            </span>
+          </label>
+
+          <label class="agenda">
+            <input type="checkbox" name="agenda" value="A2" checked>
+            <span class="agenda-body">
+              <span class="agenda-no">안건 2</span>
+              <span class="agenda-title">관리비 장부 공개 및 주차수익 공용관리비 차감 공동 요구</span>
+              <span class="agenda-desc">집합건물법 제26조에 따른 관리비·주차수익 장부 공개와, 주차장 유지비의 수익금 우선 차감을 관리단에 공동으로 요구합니다.</span>
+            </span>
+          </label>
+
+          <p class="hint">두 안건 모두 동의하시면 그대로 두시면 됩니다. 하나만 동의하셔도 됩니다.</p>
+          <p class="err" id="errAgenda" hidden>안건을 하나 이상 선택해 주세요.</p>
+        </div>
+
+        <div class="card">
+          <h3 class="block-title"><span class="step">2</span> 점포 정보를 적어 주세요</h3>
+
+          <div class="field">
+            <label for="room">동 / 호수 <em>*</em></label>
+            <input type="text" id="room" name="room" inputmode="text" placeholder="예: 2동 136호" maxlength="30">
+            <p class="err" id="errRoom" hidden>동·호수를 적어 주세요.</p>
+          </div>
+
+          <div class="field">
+            <label for="shop">상호(점포명) <em>*</em></label>
+            <input type="text" id="shop" name="shop" placeholder="예: 루카루카 에코시티점" maxlength="40">
+            <p class="err" id="errShop" hidden>상호를 적어 주세요.</p>
+          </div>
+
+          <div class="field">
+            <label for="owner">대표자 성명 <em>*</em></label>
+            <input type="text" id="owner" name="owner" placeholder="예: 안일" maxlength="20">
+            <p class="err" id="errOwner" hidden>대표자 성명을 적어 주세요.</p>
+          </div>
+
+          <div class="field">
+            <label for="phone">연락처 <em>*</em></label>
+            <input type="tel" id="phone" name="phone" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
+            <p class="err" id="errPhone" hidden>연락처를 정확히 적어 주세요. (예: 010-1234-5678)</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="block-title"><span class="step">3</span> 개인정보 수집·이용·제공 동의</h3>
+
+          <div class="privacy-box" tabindex="0" aria-label="개인정보 수집 이용 제공 안내">
+            <dl>
+              <dt>수집·이용 목적</dt>
+              <dd>상가번영회 대표자 확인, 안건 동의 사실 확인 및 상가 관리단·전주시청 등 관계 기관 제출</dd>
+              <dt>수집 항목</dt>
+              <dd>호수, 상호, 대표자 성명, 연락처, 자필 서명</dd>
+              <dt>보유 및 이용 기간</dt>
+              <dd>동의일로부터 해당 안건 처리·제출 완료 시까지 보유 후 지체 없이 파기</dd>
+              <dt>동의를 거부할 권리</dt>
+              <dd>동의를 거부하실 수 있으나, 거부하시면 동의서·연명부 참여가 제한됩니다.</dd>
+            </dl>
+            <p class="privacy-foot">수집된 정보는 위 목적 외로 사용하지 않으며, 제3자에게 판매·제공하지 않습니다.</p>
+          </div>
+
+          <label class="check-strong">
+            <input type="checkbox" id="privacyAgree">
+            <span>개인정보 수집·이용·제공에 동의합니다 <b>(필수)</b></span>
+          </label>
+          <p class="err" id="errPrivacy" hidden>개인정보 동의에 체크해 주세요.</p>
+        </div>
+
+        <div class="card">
+          <h3 class="block-title"><span class="step">4</span> 손가락으로 서명해 주세요</h3>
+          <p class="hint">아래 칸 안에 손가락(또는 마우스)으로 이름을 써 주세요.</p>
+
+          <div class="pad-wrap">
+            <canvas id="signaturePad" aria-label="자필 서명 입력란"></canvas>
+            <span class="pad-guide" id="padGuide">여기에 서명</span>
+          </div>
+
+          <div class="pad-actions">
+            <button type="button" class="btn btn-ghost" id="clearPad">↺ 다시 쓰기</button>
+          </div>
+          <p class="err" id="errSign" hidden>서명을 해 주세요.</p>
+        </div>
+
+        <div class="card submit-card">
+          <button type="submit" class="btn btn-primary btn-xl" id="submitBtn">동의서 제출하기</button>
+          <p class="hint center">제출하시면 위 내용에 동의하신 것으로 처리됩니다.</p>
+        </div>
+      </form>
+
+      <div class="card done-card" id="doneCard" hidden>
+        <div class="done-ico" aria-hidden="true">✓</div>
+        <h3>제출이 완료되었습니다</h3>
+        <p id="doneText">소중한 참여 감사합니다. 회장님이 확인 후 관리단에 제출합니다.</p>
+        <button type="button" class="btn btn-ghost" id="againBtn">다른 점포 서명하기</button>
+      </div>
+    </section>
+
+    <!-- ============ 2. 공지·관리비 자료실 ============ -->
+    <section class="panel" id="panel-notices" role="tabpanel" aria-labelledby="tab-notices" hidden>
+      <div class="card lead">
+        <h2 class="card-title">공지 · 관리비 자료실</h2>
+        <p class="lead-text">상가번영회 공지와 관리비·주차수익 관련 자료를 모아 두었습니다.</p>
+      </div>
+      <div id="noticeList" class="notice-list">
+        <p class="loading">불러오는 중…</p>
+      </div>
+    </section>
+
+    <!-- ============ 3. 상인 애로사항 ============ -->
+    <section class="panel" id="panel-feedback" role="tabpanel" aria-labelledby="tab-feedback" hidden>
+      <div class="card lead">
+        <h2 class="card-title">상인 애로사항 · 건의함</h2>
+        <p class="lead-text">매장 운영이나 상가에서 불편하신 점을 남겨 주세요. 회장님이 확인합니다.</p>
+      </div>
+
+      <form id="feedbackForm" novalidate>
+        <div class="card">
+          <div class="field">
+            <label for="fbRoom">호수 <span class="opt">(선택)</span></label>
+            <input type="text" id="fbRoom" placeholder="예: 2동 136호" maxlength="30">
+          </div>
+          <div class="field">
+            <label for="fbShop">상호 <span class="opt">(선택)</span></label>
+            <input type="text" id="fbShop" placeholder="예: 루카루카 에코시티점" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="fbPhone">연락처 <span class="opt">(선택 · 답변 받으실 번호)</span></label>
+            <input type="tel" id="fbPhone" inputmode="numeric" placeholder="010-0000-0000" maxlength="13">
+          </div>
+          <div class="field">
+            <label for="fbTitle">제목 <em>*</em></label>
+            <input type="text" id="fbTitle" placeholder="한 줄로 적어 주세요" maxlength="60">
+            <p class="err" id="errFbTitle" hidden>제목을 적어 주세요.</p>
+          </div>
+          <div class="field">
+            <label for="fbBody">건의 내용 <em>*</em></label>
+            <textarea id="fbBody" rows="6" placeholder="불편한 점이나 개선 요청을 자유롭게 적어 주세요." maxlength="2000"></textarea>
+            <p class="err" id="errFbBody" hidden>건의 내용을 적어 주세요.</p>
+          </div>
+          <label class="check-strong">
+            <input type="checkbox" id="fbPrivate">
+            <span>비공개로 접수합니다 <span class="opt">(회장님만 확인)</span></span>
+          </label>
+        </div>
+
+        <div class="card submit-card">
+          <button type="submit" class="btn btn-primary btn-xl" id="fbSubmitBtn">건의사항 보내기</button>
+        </div>
+      </form>
+
+      <div class="card done-card" id="fbDoneCard" hidden>
+        <div class="done-ico" aria-hidden="true">✓</div>
+        <h3>접수되었습니다</h3>
+        <p>남겨 주신 내용은 회장님이 확인합니다. 감사합니다.</p>
+        <button type="button" class="btn btn-ghost" id="fbAgainBtn">한 건 더 보내기</button>
+      </div>
+    </section>
+
+    <!-- ============ 4. 회장님 관리자 ============ -->
+    <section class="panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
+
+      <div class="card lead" id="adminLogin">
+        <h2 class="card-title">회장님 관리자 모드</h2>
+        <p class="lead-text">제출된 동의서·건의사항은 관리자 PIN을 입력해야 볼 수 있습니다.</p>
+        <div class="field">
+          <label for="pinInput">관리자 PIN</label>
+          <input type="password" id="pinInput" inputmode="numeric" maxlength="12" placeholder="PIN 4자리" autocomplete="off">
+          <p class="err" id="errPin" hidden>PIN이 올바르지 않습니다.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-xl" id="pinBtn">열기</button>
+        <p class="hint center" id="pinHint"></p>
+      </div>
+
+      <div id="adminBody" hidden>
+
+        <div class="card">
+          <div class="admin-head">
+            <h2 class="card-title">접수 현황</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">닫기</button>
+          </div>
+          <div class="stat-grid" id="statGrid"></div>
+          <div class="admin-toolbar">
+            <button type="button" class="btn btn-primary" id="printBtn">🖨 인쇄용 연명부 PDF</button>
+            <button type="button" class="btn btn-ghost" id="csvBtn">CSV 내려받기</button>
+            <button type="button" class="btn btn-ghost" id="reloadBtn">새로고침</button>
+          </div>
+          <p class="hint" id="adminUpdated"></p>
+        </div>
+
+        <div class="card">
+          <div class="field">
+            <label for="searchInput">검색 (호수·상호·성명)</label>
+            <input type="search" id="searchInput" placeholder="예: 136">
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <h3 class="block-title">제출된 동의서</h3>
+          <div class="table-scroll">
+            <table class="data-table" id="sigTable">
+              <thead>
+                <tr>
+                  <th>연번</th><th>접수</th><th>호수</th><th>상호</th><th>대표자</th><th>연락처</th><th>안건</th><th>서명</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="empty" id="sigEmpty" hidden>아직 제출된 동의서가 없습니다.</p>
+        </div>
+
+        <div class="card">
+          <h3 class="block-title">건의사항</h3>
+          <div id="fbList" class="fb-list"></div>
+          <p class="empty" id="fbEmpty" hidden>아직 접수된 건의사항이 없습니다.</p>
+        </div>
+
+        <div class="card">
+          <h3 class="block-title">설정 — 구글 시트 연결</h3>
+          <p class="hint" id="apiStatus"></p>
+          <div class="field">
+            <label for="apiInput">Apps Script 웹 앱 URL (…/exec)</label>
+            <input type="url" id="apiInput" placeholder="https://script.google.com/macros/s/…/exec">
+          </div>
+          <div class="admin-toolbar">
+            <button type="button" class="btn btn-primary" id="apiSaveBtn">연결 테스트 후 저장</button>
+            <button type="button" class="btn btn-ghost" id="apiClearBtn">해제</button>
+          </div>
+          <details class="snippet">
+            <summary>모든 상인에게 적용하려면 (config.js 수정)</summary>
+            <pre id="configSnippet"></pre>
+          </details>
+          <p class="hint">이 화면에서 저장한 URL은 <strong>지금 쓰시는 이 기기에만</strong> 적용됩니다. 단톡방에 뿌리실 링크에 적용하려면 <code>config.js</code>에 넣어 주셔야 합니다. (<code>SETUP.md</code> 참고 / 루카에게 URL만 보내 주셔도 됩니다.)</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p><strong>에코시티 포레나 상가번영회</strong></p>
+    <p>회장 안일 · 상가 2동 136호 · 010-3625-1677</p>
+    <p class="foot-note">개인정보는 동의서 제출 목적으로만 사용하며 안건 처리 후 파기합니다.</p>
+  </footer>
+</div>
+
+<!-- 인쇄 전용 영역 -->
+<div id="printRoot" aria-hidden="true"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
