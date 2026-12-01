@@ -8,7 +8,7 @@
  */
 window.FORENA_CONFIG = {
   // 예: "https://script.google.com/macros/s/AKfycb.../exec"
-  apiUrl: "",
+  apiUrl: "https://script.google.com/macros/s/AKfycbwlBlW8wRMxUyJ-appjmyoc1EmTHcLQqDEPvb1O7UhAWOHmLPTZnLox8h-sZQEgQyhx/exec",
 
   // Demo 모드에서 관리자 화면을 열 때 쓰는 PIN (실제 모드에서는 서버가 검사합니다)
   demoPin: "1677",
