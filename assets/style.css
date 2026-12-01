@@ -440,6 +440,27 @@ input.is-error, textarea.is-error { border-color: var(--warn); background: #fffa
 .stat b { display: block; font-size: 22px; font-weight: 800; color: var(--navy); line-height: 1.2; }
 .stat span { font-size: 11.5px; color: var(--ink-3); }
 .stat.hl b { color: var(--blue); }
+.stat.on { border-color: var(--blue); background: #f2f7ff; }
+.stat.on b { color: var(--blue); }
+
+/* 관리자 · 안건별 필터 */
+.filter-box {
+  margin: 14px 0 6px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: #f9fbff;
+}
+.filter-box > label {
+  display: block;
+  font-size: 13px; font-weight: 700; color: var(--ink-2);
+  margin-bottom: 7px;
+}
+.filter-box select { min-height: 46px; font-size: 15px; background-color: #fff; }
+.filter-box .hint { margin-top: 8px; }
+.filter-box.is-filtered { border-color: var(--blue); background: #f2f7ff; }
+.filter-box.is-filtered select { border-color: var(--blue); background-color: #fff; }
+.filter-box .hint b { color: var(--navy); }
 .admin-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .admin-toolbar .btn { flex: 1 1 auto; }
 
@@ -616,6 +637,7 @@ select:focus {
     font-weight: 700;
   }
   .pr-head .pr-docno { font-size: 8.5pt; color: #444; }
+  .pr-target { font-size: 9.5pt; font-weight: 700; color: #000; margin: 0 0 1.2mm; line-height: 1.4; }
   .pr-meta {
     width: 100%; border-collapse: collapse; margin: 0 0 3mm;
     font-size: 8.5pt;

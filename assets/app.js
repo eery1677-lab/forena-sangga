@@ -27,7 +27,8 @@
     loaded: false,
     noticesLoaded: false,
     agendasLoaded: false,
-    serverAgendaOK: false   // 서버(Apps Script)가 안건·공지 관리 기능을 지원하는지
+    serverAgendaOK: false,  // 서버(Apps Script)가 안건·공지 관리 기능을 지원하는지
+    agendaFilter: ""        // 관리자 화면 「안건별로 보기」 선택값 (""=전체)
   };
 
   /* ---------------- 공통 유틸 ---------------- */
@@ -783,10 +784,72 @@
     renderAdmin();
   }
 
-  function filteredSignatures() {
-    var q = ($("searchInput").value || "").trim().toLowerCase();
+  /* ---------------- 관리자 · 안건별 필터 ---------------- */
+
+  /** 현재 선택된 안건 객체 (없으면 null) */
+  function agendaFilterAgenda() {
+    if (!state.agendaFilter) return null;
+    var list = agendaSource();
+    for (var i = 0; i < list.length; i++) if (list[i].id === state.agendaFilter) return list[i];
+    return null;
+  }
+
+  /** 선택한 안건에 동의한 점포만 (검색어는 적용 전) */
+  function agendaFilteredSignatures() {
     var list = state.signatures.slice();
     list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+    var id = state.agendaFilter;
+    if (!id) return list;
+    return list.filter(function (s) { return (s.agendas || []).indexOf(id) >= 0; });
+  }
+
+  /** 필터 선택기를 현재 안건·건수에 맞춰 갱신 (선택값은 유지) */
+  function syncFilterSelect() {
+    var sel = $("agendaFilter");
+    if (!sel) return;
+    var list = agendaSource();
+
+    var stillThere = false;
+    for (var i = 0; i < list.length; i++) if (list[i].id === state.agendaFilter) stillThere = true;
+    if (state.agendaFilter && !stillThere) state.agendaFilter = "";
+
+    var key = [state.signatures.length, state.agendaFilter].join("|");
+    list.forEach(function (a, i) {
+      key += "|" + a.id + ":" + (a.no || (i + 1)) + ":" + a.status + ":" + a.short + ":" + countAgenda(state.signatures, a.id);
+    });
+
+    if (sel.getAttribute("data-key") !== key) {
+      var opts = ['<option value="">전체 안건 보기 (' + state.signatures.length + '개소)</option>'];
+      list.forEach(function (a, i) {
+        opts.push('<option value="' + esc(a.id) + '">' +
+          "안건 " + (a.no || (i + 1)) + (a.status === "closed" ? " · 마감" : "") +
+          ": " + esc(a.short) +
+          " (" + countAgenda(state.signatures, a.id) + "개소)</option>");
+      });
+      sel.innerHTML = opts.join("");
+      sel.setAttribute("data-key", key);
+    }
+    sel.value = state.agendaFilter;
+
+    var box = $("agendaFilterBox");
+    if (box) box.classList.toggle("is-filtered", !!state.agendaFilter);
+
+    var hint = $("agendaFilterHint");
+    if (hint) {
+      var a = agendaFilterAgenda();
+      if (a) {
+        hint.innerHTML = "<b>안건 " + (a.no || "") + ": " + esc(a.short) + "</b>에 동의한 <b>" +
+          agendaFilteredSignatures().length + "개소</b>만 표시합니다. (전체 접수 " + state.signatures.length +
+          "건) — 인쇄·CSV도 이 안건 기준으로 만들어집니다.";
+      } else {
+        hint.textContent = "안건을 고르면 그 안건에 동의한 점포만 표·인쇄물·CSV에 들어갑니다.";
+      }
+    }
+  }
+
+  function filteredSignatures() {
+    var q = ($("searchInput").value || "").trim().toLowerCase();
+    var list = agendaFilteredSignatures();
     if (!q) return list;
     return list.filter(function (s) {
       return [s.room, s.shop, s.owner, s.phone].join(" ").toLowerCase().indexOf(q) >= 0;
@@ -808,19 +871,29 @@
     body.hidden = false;
     body.removeAttribute("hidden");
 
+    syncFilterSelect();
+
     var sigs = state.signatures;
     var agList = agendaSource();
-    var stats = '<div class="stat hl"><b>' + sigs.length + '</b><span>전체 접수</span></div>';
+    var base = state.agendaFilter ? agendaFilteredSignatures() : sigs;   // 필터 선택 시 그 안건 동의 점포 기준
+    var stats = '<div class="stat hl"><b>' + base.length + '</b><span>' +
+      (state.agendaFilter ? "선택 안건 동의" : "전체 접수") + '</span></div>';
     agList.forEach(function (a, i) {
-      stats += '<div class="stat"><b>' + countAgenda(sigs, a.id) + '</b>' +
+      stats += '<div class="stat' + (a.id === state.agendaFilter ? " on" : "") + '"><b>' + countAgenda(base, a.id) + '</b>' +
         '<span title="' + esc(a.title) + '">안건 ' + (a.no || (i + 1)) + (a.status === "closed" ? " · 마감" : "") + '</span></div>';
     });
     var grid = $("statGrid");
     grid.className = agList.length > 2 ? "stat-grid wide" : "stat-grid";
     grid.innerHTML = stats;
 
-    $("adminUpdated").textContent = (state.live ? "구글 시트에서 " : "이 기기(테스트 모드)에서 ") +
+    var updText = (state.live ? "구글 시트에서 " : "이 기기(테스트 모드)에서 ") +
       fmtAtFull(new Date().toISOString()) + " 기준 · 건의 " + state.feedback.length + "건";
+    if (state.agendaFilter) {
+      var fa = agendaFilterAgenda();
+      updText += " · 안건별 보기: " + (fa ? "안건 " + (fa.no || "") + " " + fa.short : state.agendaFilter) +
+        " (" + base.length + "/" + sigs.length + "개소)";
+    }
+    $("adminUpdated").textContent = updText;
     $("apiStatus").textContent = state.live
       ? "연결됨: " + state.apiUrl
       : "아직 구글 시트에 연결되지 않았습니다. (테스트 모드)";
@@ -842,7 +915,21 @@
         '<td class="sig">' + (s.sig ? '<img src="' + s.sig + '" alt="서명">' : "-") + "</td>" +
       "</tr>";
     }).join("");
-    $("sigEmpty").hidden = rows.length > 0;
+    var emptyEl = $("sigEmpty");
+    emptyEl.hidden = rows.length > 0;
+    if (!rows.length) {
+      emptyEl.textContent = state.agendaFilter
+        ? "선택한 안건에 동의한 점포가 없습니다."
+        : (($("searchInput").value || "").trim() ? "검색 결과가 없습니다." : "아직 제출된 동의서가 없습니다.");
+    }
+    var subEl = $("sigTableSub");
+    if (subEl) {
+      var fAg = agendaFilterAgenda();
+      var qNow = ($("searchInput").value || "").trim();
+      subEl.textContent = fAg
+        ? "안건 " + (fAg.no || "") + " 동의 " + rows.length + "개소"
+        : (qNow ? "검색 결과 " + rows.length + "개소" : rows.length + "개소");
+    }
 
     var fbBox = $("fbList");
     fbBox.innerHTML = state.feedback.map(function (f) {
@@ -1117,22 +1204,30 @@
   }
 
   /* ---------------- 인쇄용 연명부 ---------------- */
-  /** 연명부에 실을 안건 ID 순서 (관리 목록 + 접수에만 있는 ID) */
-  function printAgendaIds(sigs) {
+  /** 연명부에 실을 안건 ID 순서 (관리 목록 + 접수에만 있는 ID, only 가 있으면 그 안건만) */
+  function printAgendaIds(sigs, only) {
     var ids = [], seen = {};
+    var keep = function (id) { return !only || only.indexOf(id) >= 0; };
     agendaSource().forEach(function (a) {
-      if (a.id && !seen[a.id]) { seen[a.id] = true; ids.push(a.id); }
+      if (a.id && !seen[a.id] && keep(a.id)) { seen[a.id] = true; ids.push(a.id); }
     });
     sigs.forEach(function (s) {
       (s.agendas || []).forEach(function (id) {
-        if (id && !seen[id]) { seen[id] = true; ids.push(id); }
+        if (id && !seen[id] && keep(id)) { seen[id] = true; ids.push(id); }
       });
     });
     return ids;
   }
 
-  function buildPrint(sigs, title) {
-    var ids = printAgendaIds(sigs);
+  /** 안건 번호 표기 — 등록된 안건은 원래 번호, 모르는 ID는 순서 번호 */
+  function agendaNoOf(id, idx) {
+    var map = agendaMap();
+    return (map[id] && map[id].no) ? map[id].no : (idx + 1);
+  }
+
+  function buildPrint(sigs, title, opts) {
+    opts = opts || {};
+    var ids = printAgendaIds(sigs, opts.onlyIds);
     var map = agendaMap();
     var compact = ids.length > 6;   // 안건이 7개 이상이면 한 열에 번호로 표시
 
@@ -1143,7 +1238,7 @@
         var nums = [];
         ag.forEach(function (id) {
           var idx = ids.indexOf(id);
-          if (idx >= 0) nums.push(idx + 1);
+          if (idx >= 0) nums.push(agendaNoOf(id, idx));
         });
         agendaCells = "<td>" + esc(nums.join(",")) + "</td>";
       } else {
@@ -1164,12 +1259,12 @@
     }).join("");
 
     var counts = ids.map(function (id, i) {
-      return "안건" + (i + 1) + " " + countAgenda(sigs, id) + "개소";
+      return "안건" + agendaNoOf(id, i) + " " + countAgenda(sigs, id) + "개소";
     }).join(" · ");
 
     var agendasHtml = ids.length
       ? '<div class="pr-agenda"><ul>' + ids.map(function (id, i) {
-          return "<li><b>안건" + (i + 1) + "</b> " + esc(map[id] ? map[id].title : id) + "</li>";
+          return "<li><b>안건" + agendaNoOf(id, i) + "</b> " + esc(map[id] ? map[id].title : id) + "</li>";
         }).join("") + "</ul></div>"
       : "";
 
@@ -1182,19 +1277,20 @@
 
     var headAgenda = compact
       ? "<th>동의<br>안건</th>"
-      : ids.map(function (id, i) { return "<th>안건<br>" + (i + 1) + "</th>"; }).join("");
+      : ids.map(function (id, i) { return "<th>안건<br>" + agendaNoOf(id, i) + "</th>"; }).join("");
 
     var html =
       '<div class="pr-head">' +
         '<div class="pr-org">에코시티 포레나 상가번영회</div>' +
         '<h1>' + esc(title) + '</h1>' +
+        (opts.target ? '<div class="pr-target">' + esc(opts.target) + '</div>' : "") +
         '<div class="pr-docno">전자 접수 출력본 · 출력일 ' + esc(fmtAtFull(new Date().toISOString())) + '</div>' +
       "</div>" +
       '<table class="pr-meta">' +
         "<tr><th>제출(작성)</th><td>에코시티 포레나 상가번영회 회장 " + esc(CFG.chairName || "안일") +
           " · " + esc(CFG.chairPhone || "") + "</td></tr>" +
         "<tr><th>수신</th><td>에코시티 포레나 상가 관리단(관리사무소) 귀중</td></tr>" +
-        "<tr><th>접수 현황</th><td>전체 " + sigs.length + "개소" + (counts ? " · " + counts : "") + "</td></tr>" +
+        "<tr><th>접수 현황</th><td>" + (opts.onlyIds ? "동의 " : "전체 ") + sigs.length + "개소" + (counts ? " · " + counts : "") + "</td></tr>" +
       "</table>" +
       '<p class="pr-desc">' +
         "본 연명부는 상가번영회 포털(전자서명)을 통해 접수된 동의 내용을 출력한 것으로, 각 점포 대표자가 직접 입력하고 자필 서명한 내용을 그대로 수록하였습니다. " +
@@ -1216,41 +1312,59 @@
         '<div class="pr-sign">' + esc(todayKr()) + "　　에코시티 포레나 상가번영회 회장　" +
           esc(CFG.chairName || "안일") + "　(서명 또는 직인)</div>" +
       "</div>" +
-      '<p class="pr-note">※ ' + (counts || "") + (counts ? " / " : "") + "전체 " + sigs.length + "개소. " +
+      '<p class="pr-note">※ ' + (counts || "") + (counts ? " / " : "") + (opts.onlyIds ? "동의 " : "전체 ") + sigs.length + "개소. " +
         "행정 인쇄 시 [인쇄] 대화상자에서 '여백 없음' 또는 기본 여백으로 두시고, 배율 100%로 출력해 주세요.</p>";
 
     $("printRoot").innerHTML = html;
   }
 
   function doPrint() {
-    var list = state.signatures.slice();
-    if (!list.length && state.live) {
+    if (!state.signatures.length && state.live) {
       toast("접수 목록을 먼저 불러옵니다. 잠시 후 다시 눌러 주세요.");
       loadAdmin();
       return;
     }
-    list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-    if (!list.length) { toast("출력할 동의서가 없습니다."); return; }
-    buildPrint(list, "안건 동의 전자서명 연명부");
+    var list = agendaFilteredSignatures();
+    if (!list.length) {
+      toast(state.agendaFilter ? "선택한 안건에 동의한 점포가 없습니다." : "출력할 동의서가 없습니다.");
+      return;
+    }
+    var ag = agendaFilterAgenda();
+    if (ag) {
+      var no = ag.no || "";
+      buildPrint(list, "안건 " + no + " 동의 연명부", {
+        onlyIds: [ag.id],
+        target: "안건 " + no + " · " + ag.title
+      });
+    } else {
+      buildPrint(list, "안건 동의 전자서명 연명부");
+    }
     setTimeout(function () {
       try { window.print(); }
       catch (e) { toast("이 브라우저에서는 인쇄가 지원되지 않습니다. 다른 브라우저로 열어 주세요.", 5000); }
     }, 120);
   }
 
+  function safeFileTag(s) {
+    return String(s || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 20);
+  }
+
   function downloadCsv() {
-    var list = state.signatures.slice();
-    list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-    if (!list.length) { toast("내려받을 자료가 없습니다."); return; }
-    var agendaIds = printAgendaIds(list);
+    var list = agendaFilteredSignatures();
+    if (!list.length) {
+      toast(state.agendaFilter ? "선택한 안건에 동의한 점포가 없습니다." : "내려받을 자료가 없습니다.");
+      return;
+    }
+    var ag = agendaFilterAgenda();
+    var agendaIds = printAgendaIds(list, ag ? [ag.id] : null);
     var head = ["연번", "접수시각", "호수", "상호", "대표자", "연락처"]
-      .concat(agendaIds.map(function (id, i) { return "안건" + (i + 1) + "_" + agendaShort(id); }))
+      .concat(agendaIds.map(function (id, i) { return "안건" + agendaNoOf(id, i) + "_" + agendaShort(id); }))
       .concat(["개인정보동의", "서명파일유무"]);
     var lines = [head.join(",")];
     list.forEach(function (s, i) {
-      var ag = s.agendas || [];
+      var ag2 = s.agendas || [];
       var cells = [i + 1, fmtAtFull(s.at), s.room || "", s.shop || "", s.owner || "", s.phone || ""]
-        .concat(agendaIds.map(function (id) { return ag.indexOf(id) >= 0 ? "O" : ""; }))
+        .concat(agendaIds.map(function (id) { return ag2.indexOf(id) >= 0 ? "O" : ""; }))
         .concat([s.privacy ? "동의" : "", s.sig ? "있음" : "없음"]);
       lines.push(cells.map(function (c) {
         var v = String(c == null ? "" : c);
@@ -1261,11 +1375,14 @@
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
-    a.download = "포레나상가번영회_동의서_" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.download = "포레나상가번영회_동의서_" +
+      (ag ? "안건" + (ag.no || "") + "_" + safeFileTag(ag.short) + "_" : "전체_") +
+      new Date().toISOString().slice(0, 10) + ".csv";
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
-    toast("CSV 파일을 내려받았습니다. (서명 이미지는 포함되지 않습니다)");
+    toast("CSV 파일을 내려받았습니다. (" + (ag ? "안건 " + (ag.no || "") + " · " : "전체 · ") +
+      list.length + "건, 서명 이미지는 포함되지 않습니다)", 3600);
   }
 
   /* ---------------- 연결 설정 ---------------- */
@@ -1352,12 +1469,21 @@
       state.loaded = false;
       state.signatures = [];
       state.feedback = [];
+      state.agendaFilter = "";
+      var fsel = $("agendaFilter");
+      if (fsel) { fsel.removeAttribute("data-key"); fsel.value = ""; }
       $("adminBody").hidden = true;
       $("adminLogin").hidden = false;
       $("pinInput").value = "";
       $("pinHint").textContent = "";
       window.scrollTo(0, 0);
     });
+    if ($("agendaFilter")) {
+      $("agendaFilter").addEventListener("change", function () {
+        state.agendaFilter = this.value || "";
+        if (state.loaded) renderAdmin();
+      });
+    }
     $("printBtn").addEventListener("click", doPrint);
     $("csvBtn").addEventListener("click", downloadCsv);
     $("reloadBtn").addEventListener("click", function () { state.loaded = false; loadAdmin(); });

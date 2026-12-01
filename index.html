@@ -19,8 +19,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="포레나 번영회">
 
-<link rel="stylesheet" href="assets/style.css?v=20261201h">
-<script src="config.js?v=20261201h"></script>
+<link rel="stylesheet" href="assets/style.css?v=20261201j">
+<script src="config.js?v=20261201j"></script>
 </head>
 <body>
 
@@ -264,6 +264,13 @@
             <h2 class="card-title">접수 현황</h2>
             <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">닫기</button>
           </div>
+          <div class="filter-box" id="agendaFilterBox">
+            <label for="agendaFilter">안건별로 보기</label>
+            <select id="agendaFilter" aria-describedby="agendaFilterHint">
+              <option value="">전체 안건 보기</option>
+            </select>
+            <p class="hint" id="agendaFilterHint">안건을 고르면 그 안건에 동의한 점포만 표·인쇄물·CSV에 들어갑니다.</p>
+          </div>
           <div class="stat-grid" id="statGrid"></div>
           <div class="admin-toolbar">
             <button type="button" class="btn btn-primary" id="printBtn">🖨 인쇄용 연명부 PDF</button>
@@ -346,7 +353,7 @@
         </div>
 
         <div class="card table-card">
-          <h3 class="block-title">제출된 동의서</h3>
+          <h3 class="block-title">제출된 동의서 <span class="block-sub" id="sigTableSub"></span></h3>
           <div class="table-scroll">
             <table class="data-table" id="sigTable">
               <thead>
@@ -400,8 +407,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/data.js?v=20261201h"></script>
-<script src="assets/app.js?v=20261201h"></script>
+<script src="assets/data.js?v=20261201j"></script>
+<script src="assets/app.js?v=20261201j"></script>
 <script>
   // 홈 화면에 추가한 앱이 오프라인에서도 열리도록 서비스 워커 등록 (https 에서만)
   if ("serviceWorker" in navigator && location.protocol === "https:") {
