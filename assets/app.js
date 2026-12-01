@@ -895,17 +895,18 @@
       window.scrollTo(0, 0);
     });
 
-    ["room", "shop", "owner"].forEach(function (id) {
-      $(id).addEventListener("input", function () { clearErr("err" + id.charAt(0).toUpperCase() + id.slice(1), $(id)); });
-    });
     $("room").addEventListener("input", function () { clearErr("errRoom", $("room")); });
     $("shop").addEventListener("input", function () { clearErr("errShop", $("shop")); });
     $("owner").addEventListener("input", function () { clearErr("errOwner", $("owner")); });
-    $("phone").addEventListener("input", function () {
-      var pos = this.selectionStart;
-      this.value = formatPhone(this.value);
-      clearErr("errPhone", this);
-      try { this.setSelectionRange(pos, pos); } catch (e) {}
+    // 전화번호: 끝에서 입력 중일 때만 자동 하이픈 (중간 수정 시 글자가 섞이지 않도록)
+    ["phone", "fbPhone"].forEach(function (id) {
+      var el = $(id);
+      el.addEventListener("input", function () {
+        var atEnd = el.selectionStart === el.value.length;
+        if (id === "phone") clearErr("errPhone", el);
+        if (atEnd) el.value = formatPhone(el.value);
+      });
+      el.addEventListener("blur", function () { el.value = formatPhone(el.value); });
     });
     $("privacyAgree").addEventListener("change", function () {
       clearErr("errPrivacy");
