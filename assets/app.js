@@ -1272,8 +1272,12 @@
       ? '<col style="width:6%"><col style="width:11%"><col style="width:18%"><col style="width:10%">' +
         '<col style="width:14%"><col style="width:10%"><col style="width:7%"><col style="width:24%">'
       : '<col style="width:6%"><col style="width:12%"><col style="width:19%"><col style="width:10%"><col style="width:14%">' +
-        ids.map(function () { return '<col style="width:' + (19 / (ids.length || 1)).toFixed(1) + '%">'; }).join("") +
-        '<col style="width:7%"><col style="width:13%">';
+        ids.map(function () {
+          return '<col style="width:' + (ids.length === 1 ? 9 : (19 / (ids.length || 1)).toFixed(1)) + '%">';
+        }).join("") +
+        (ids.length === 1
+          ? '<col style="width:12%"><col style="width:18%">'   // 안건 1건만 실릴 때는 동의·서명 칸을 넓게
+          : '<col style="width:7%"><col style="width:13%">');
 
     var headAgenda = compact
       ? "<th>동의<br>안건</th>"
