@@ -441,7 +441,7 @@ input.is-error, textarea.is-error { border-color: var(--warn); background: #fffa
 
 .table-card { padding-bottom: 10px; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 640px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 600px; }
 .data-table th, .data-table td {
   border-bottom: 1px solid var(--line-2);
   padding: 9px 8px;
@@ -456,7 +456,8 @@ input.is-error, textarea.is-error { border-color: var(--warn); background: #fffa
   border-bottom: 1px solid var(--line);
   position: sticky; top: 0;
 }
-.data-table td:nth-child(7) { white-space: normal; min-width: 132px; }
+.data-table td:nth-child(7) { white-space: normal; min-width: 104px; }
+.data-table .badge { font-size: 10.5px; padding: 2px 5px; }
 .data-table td.sig img { height: 26px; vertical-align: middle; }
 .data-table tbody tr:nth-child(even) { background: #fcfdff; }
 .badge { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--blue-soft); color: var(--blue); margin-right: 3px; display: inline-block; }
