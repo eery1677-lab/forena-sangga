@@ -97,7 +97,7 @@
     }
     if (name === "sign" && pad.canvas && pad.canvas.width < 10) padResize();
     if (name === "notices") renderNotices();
-    if (name === "admin" && state.pin && !state.loaded) loadAdmin();
+    if (name === "admin" && state.pin) loadAdmin();
   }
 
   TABS.forEach(function (t) {
@@ -764,7 +764,7 @@
       '<div class="pr-head">' +
         '<div class="pr-org">에코시티 포레나 상가번영회</div>' +
         '<h1>' + esc(title) + '</h1>' +
-        '<div class="pr-docno">문서번호 없음(전자 접수 출력본) · 출력일 ' + esc(fmtAtFull(new Date().toISOString())) + '</div>' +
+        '<div class="pr-docno">전자 접수 출력본 · 출력일 ' + esc(fmtAtFull(new Date().toISOString())) + '</div>' +
       "</div>" +
       '<table class="pr-meta">' +
         "<tr><th>제출(작성)</th><td>에코시티 포레나 상가번영회 회장 " + esc(CFG.chairName || "안일") +
