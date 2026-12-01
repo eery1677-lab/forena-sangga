@@ -1228,7 +1228,7 @@
     }
     list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
     if (!list.length) { toast("출력할 동의서가 없습니다."); return; }
-    buildPrint(list, "상가 관리비 공개 및 주차수익 차감 요구 · 회장 선출 추인 연명부");
+    buildPrint(list, "안건 동의 전자서명 연명부");
     setTimeout(function () {
       try { window.print(); }
       catch (e) { toast("이 브라우저에서는 인쇄가 지원되지 않습니다. 다른 브라우저로 열어 주세요.", 5000); }
