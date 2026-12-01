@@ -10,6 +10,8 @@
   var LS_API = "forena_api_url_v1";
   var LS_DEMO_SIG = "forena_demo_sig_v1";
   var LS_DEMO_FB = "forena_demo_fb_v1";
+  var LS_DEMO_AGENDA = "forena_demo_agenda_v1";
+  var LS_DEMO_NOTICE = "forena_demo_notice_v1";
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -20,8 +22,12 @@
     pin: "",
     signatures: [],
     feedback: [],
+    agendas: [],        // 방문자에게 보이는 진행 중 안건
+    adminAgendas: [],   // 관리자 화면의 전체 안건(마감 포함)
     loaded: false,
-    noticesLoaded: false
+    noticesLoaded: false,
+    agendasLoaded: false,
+    serverAgendaOK: false   // 서버(Apps Script)가 안건·공지 관리 기능을 지원하는지
   };
 
   /* ---------------- 공통 유틸 ---------------- */
@@ -70,10 +76,120 @@
     return d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ".";
   }
 
-  function agendaLabel(id) {
-    var list = CFG.agendas || [];
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label;
-    return id;
+  /* ---------------- 안건 목록 ---------------- */
+
+  /** 안건 한 건을 화면용으로 정리 */
+  function normalizeAgenda(a) {
+    var title = String(a.title || a.label || "").trim();
+    var short = String(a.label || "").trim();
+    if (!short) short = title.length > 18 ? title.slice(0, 18) + "…" : title;
+    return {
+      id: String(a.id || "").trim(),
+      no: Number(a.no) || 0,
+      title: title,
+      short: short,
+      description: String(a.description || a.desc || "").trim(),
+      status: a.status === "closed" ? "closed" : "active",
+      defaultChecked: !(a.defaultChecked === false || a.defaultChecked === "false" || a.defaultChecked === "N")
+    };
+  }
+
+  // config.js 의 agendas 는 연결 전/실패 시 쓰는 기본값
+  var FALLBACK_AGENDAS = (function () {
+    var src = CFG.agendas || [];
+    return src.map(function (a, i) {
+      return normalizeAgenda({
+        id: a.id || ("A" + (i + 1)),
+        no: i + 1,
+        title: a.title || a.label || ("안건 " + (i + 1)),
+        label: a.label || "",
+        description: a.description || a.desc || "",
+        status: "active",
+        defaultChecked: a.defaultChecked !== false
+      });
+    });
+  })();
+
+  function demoAgendas() {
+    var saved = lsGet(LS_DEMO_AGENDA, null);
+    if (saved && saved.length) return saved.map(normalizeAgenda);
+    return FALLBACK_AGENDAS.map(normalizeAgenda);
+  }
+
+  function agendaSource() {
+    if (state.adminAgendas.length) return state.adminAgendas;
+    if (state.agendasLoaded) return state.agendas;
+    return FALLBACK_AGENDAS;
+  }
+
+  function agendaMap() {
+    var map = {};
+    agendaSource().forEach(function (a, i) {
+      map[a.id] = { no: a.no || (i + 1), short: a.short, title: a.title };
+    });
+    return map;
+  }
+
+  function agendaShort(id) {
+    var map = agendaMap();
+    return map[id] ? map[id].short : id;
+  }
+
+  function agendaTitleOf(id) {
+    var map = agendaMap();
+    return map[id] ? map[id].title : id;
+  }
+
+  /** 방문자 화면 안건 목록 렌더 */
+  function renderAgendaList() {
+    var box = $("agendaList");
+    if (!box) return;
+    var list = agendaSource().filter(function (a) { return a.status !== "closed"; });
+    if (!list.length) {
+      box.innerHTML = '<p class="hint">지금은 진행 중인 안건이 없습니다. 회장님께 문의해 주세요.</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (a, i) {
+      return '<label class="agenda">' +
+        '<input type="checkbox" name="agenda" value="' + esc(a.id) + '"' + (a.defaultChecked ? " checked" : "") + '>' +
+        '<span class="agenda-body">' +
+          '<span class="agenda-no">안건 ' + (i + 1) + '</span>' +
+          '<span class="agenda-title">' + esc(a.title) + '</span>' +
+          (a.description ? '<span class="agenda-desc">' + esc(a.description).replace(/\n/g, "<br>") + '</span>' : '') +
+        '</span>' +
+      '</label>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll('input[name="agenda"]'), function (b) {
+      b.addEventListener("change", function () { clearErr("errAgenda"); });
+    });
+    var hint = $("agendaHint");
+    if (hint) {
+      hint.textContent = list.length > 1
+        ? "모두 동의하시면 그대로 두시면 됩니다. 일부만 동의하셔도 됩니다."
+        : "동의하시면 체크된 그대로 제출해 주세요.";
+    }
+  }
+
+  /** 서버(또는 기본값)에서 안건 목록 불러오기 */
+  function loadAgendas() {
+    if (!state.live) {
+      state.agendas = demoAgendas();
+      state.adminAgendas = state.agendas;
+      state.agendasLoaded = true;
+      renderAgendaList();
+      return;
+    }
+    apiGet("action=agendas").then(function (res) {
+      if (Array.isArray(res.agendas)) {
+        state.agendas = res.agendas.map(normalizeAgenda).filter(function (a) { return !!a.id; });
+        state.agendasLoaded = true;
+      }
+      renderAgendaList();
+    }).catch(function () {
+      // 구버전 Apps Script(안건 목록 미지원)나 일시 오류 → 기본 안건 그대로 유지
+      state.agendasLoaded = false;
+      renderAgendaList();
+    });
   }
 
   /* ---------------- 탭 ---------------- */
@@ -465,10 +581,12 @@
       return;
     }
 
+    var summary = f.agendas.map(agendaShort).join(" / ");
     apiPost({
       action: "sign",
       room: f.room, shop: f.shop, owner: f.owner, phone: f.phone,
-      agendas: f.agendas, privacy: f.privacy, sig: f.sig, src: f.src,
+      agendas: f.agendas, agendasSummary: summary,
+      privacy: f.privacy, sig: f.sig, src: f.src,
       at: f.at
     }).then(function (res) {
       done("live");
@@ -480,12 +598,21 @@
     });
   }
 
+  function resetAgendaChecks() {
+    var list = agendaSource().filter(function (a) { return a.status !== "closed"; });
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="agenda"]'), function (b) {
+      var def = true;
+      for (var i = 0; i < list.length; i++) if (list[i].id === b.value) def = list[i].defaultChecked;
+      b.checked = def;
+    });
+  }
+
   function resetSignForm() {
     var form = $("signForm");
     form.reset();
     form.hidden = false;
     form.style.display = "";
-    document.querySelectorAll('input[name="agenda"]').forEach(function (b) { b.checked = true; });
+    resetAgendaChecks();
     clearPad();
     clearAllErrors();
     $("doneCard").hidden = true;
@@ -567,6 +694,12 @@
   function renderNotices() {
     var box = $("noticeList");
     var items = BUILTIN.map(normalizeNotice);
+    if (!state.live) {
+      // 테스트 모드: 이 기기에서 관리자 화면으로 등록한 공지
+      window.__remoteNotices = lsGet(LS_DEMO_NOTICE, [])
+        .filter(function (n) { return n.publish !== false; })
+        .map(normalizeNotice);
+    }
     if (state.live && !state.noticesLoaded) {
       state.noticesLoaded = true;
       apiGet("action=notices").then(function (res) {
@@ -582,6 +715,13 @@
       });
     }
     var all = items.concat(window.__remoteNotices || []);
+    // 같은 제목은 한 번만 (내장 공지 우선)
+    var seenTitle = {};
+    all = all.filter(function (n) {
+      if (seenTitle[n.title]) return false;
+      seenTitle[n.title] = true;
+      return true;
+    });
     all.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
 
     box.innerHTML = all.map(function (n) {
@@ -604,17 +744,17 @@
     if (!state.live) {
       state.signatures = lsGet(LS_DEMO_SIG, []);
       state.feedback = lsGet(LS_DEMO_FB, []);
+      state.adminAgendas = demoAgendas();
+      state.agendas = state.adminAgendas;
+      state.agendasLoaded = true;
+      state.serverAgendaOK = true;
       state.loaded = true;
+      renderAgendaList();
       renderAdmin();
       return;
     }
     $("adminUpdated").textContent = "불러오는 중…";
-    apiGet("action=admin&pin=" + encodeURIComponent(state.pin)).then(function (res) {
-      state.signatures = res.signatures || [];
-      state.feedback = res.feedback || [];
-      state.loaded = true;
-      renderAdmin();
-    }).catch(function (err) {
+    apiGet("action=admin&pin=" + encodeURIComponent(state.pin)).then(applyAdminData).catch(function (err) {
       state.loaded = false;
       $("adminUpdated").textContent = "";
       if (err.code === "bad_pin") {
@@ -626,6 +766,21 @@
         toast("불러오기 실패: " + (err.message || "네트워크 오류"), 5000);
       }
     });
+  }
+
+  /** 관리자 응답(접수·건의·안건) 반영 */
+  function applyAdminData(res) {
+    state.signatures = (res && res.signatures) || [];
+    state.feedback = (res && res.feedback) || [];
+    state.serverAgendaOK = !!(res && Array.isArray(res.agendas));
+    if (res && Array.isArray(res.agendas)) {
+      state.adminAgendas = res.agendas.map(normalizeAgenda).filter(function (a) { return !!a.id; });
+      state.agendas = state.adminAgendas;
+      state.agendasLoaded = true;
+      renderAgendaList();
+    }
+    state.loaded = true;
+    renderAdmin();
   }
 
   function filteredSignatures() {
@@ -654,12 +809,15 @@
     body.removeAttribute("hidden");
 
     var sigs = state.signatures;
-    var a1 = countAgenda(sigs, "A1");
-    var a2 = countAgenda(sigs, "A2");
-    $("statGrid").innerHTML =
-      '<div class="stat hl"><b>' + sigs.length + '</b><span>전체 접수</span></div>' +
-      '<div class="stat"><b>' + a1 + '</b><span>안건1 동의</span></div>' +
-      '<div class="stat"><b>' + a2 + '</b><span>안건2 동의</span></div>';
+    var agList = agendaSource();
+    var stats = '<div class="stat hl"><b>' + sigs.length + '</b><span>전체 접수</span></div>';
+    agList.forEach(function (a, i) {
+      stats += '<div class="stat"><b>' + countAgenda(sigs, a.id) + '</b>' +
+        '<span title="' + esc(a.title) + '">안건 ' + (a.no || (i + 1)) + (a.status === "closed" ? " · 마감" : "") + '</span></div>';
+    });
+    var grid = $("statGrid");
+    grid.className = agList.length > 2 ? "stat-grid wide" : "stat-grid";
+    grid.innerHTML = stats;
 
     $("adminUpdated").textContent = (state.live ? "구글 시트에서 " : "이 기기(테스트 모드)에서 ") +
       fmtAtFull(new Date().toISOString()) + " 기준 · 건의 " + state.feedback.length + "건";
@@ -671,7 +829,7 @@
     var tbody = $("sigTable").querySelector("tbody");
     tbody.innerHTML = rows.map(function (s, i) {
       var ag = (s.agendas || []).map(function (id) {
-        return '<span class="badge">' + esc(agendaLabel(id)) + '</span>';
+        return '<span class="badge" title="' + esc(agendaTitleOf(id)) + '">' + esc(agendaShort(id)) + '</span>';
       }).join("");
       return "<tr>" +
         "<td>" + (i + 1) + "</td>" +
@@ -702,6 +860,224 @@
       "</div>";
     }).join("");
     $("fbEmpty").hidden = state.feedback.length > 0;
+
+    renderAgendaAdmin();
+    if ($("noticeDate") && !$("noticeDate").value) $("noticeDate").value = todayIso();
+  }
+
+  /* ---------------- 관리자 · 안건 관리 ---------------- */
+
+  function todayIso() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function findAdminAgenda(id) {
+    var list = state.adminAgendas.length ? state.adminAgendas : agendaSource();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function renderAgendaAdmin() {
+    var box = $("agendaAdminList");
+    if (!box) return;
+
+    // 구버전 Apps Script(안건 기능 없음)라면 안내만 보여 주고 입력 폼은 감춘다
+    var supported = state.serverAgendaOK || !state.live;
+    if ($("agendaAdminNote")) $("agendaAdminNote").hidden = supported;
+    if ($("noticeAdminNote")) $("noticeAdminNote").hidden = supported;
+    if ($("agendaForm")) $("agendaForm").hidden = !supported;
+    if ($("noticeForm")) $("noticeForm").hidden = !supported;
+
+    var list = state.adminAgendas.length ? state.adminAgendas : agendaSource();
+    if (!list.length) {
+      box.innerHTML = '<p class="empty">아직 등록된 안건이 없습니다. 아래에서 첫 안건을 추가해 주세요.</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (a, i) {
+      return '<div class="ag-row' + (a.status === "closed" ? " is-closed" : "") + '">' +
+        '<div class="ag-row-main">' +
+          '<span class="ag-no">' + (a.no || (i + 1)) + '</span>' +
+          '<div class="ag-row-text">' +
+            '<b>' + esc(a.title) + '</b>' +
+            (a.description ? '<span class="ag-sub">' + esc(a.description) + '</span>' : '') +
+            (a.defaultChecked ? '<span class="ag-sub">기본 체크됨</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="ag-row-actions">' +
+          '<span class="tag ' + (a.status === "closed" ? "closed" : "live") + '">' +
+            (a.status === "closed" ? "마감" : "진행 중") + '</span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-ag-edit="' + esc(a.id) + '">수정</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-ag-toggle="' + esc(a.id) + '">' +
+            (a.status === "closed" ? "다시 열기" : "마감") + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function resetAgendaForm() {
+    if (!$("agendaForm")) return;
+    $("agendaId").value = "";
+    $("agendaTitle").value = "";
+    $("agendaDesc").value = "";
+    $("agendaDefault").checked = true;
+    $("agendaSaveBtn").textContent = "안건 추가";
+    $("agendaCancelBtn").hidden = true;
+  }
+
+  function editAgenda(id) {
+    var a = findAdminAgenda(id);
+    if (!a) return;
+    $("agendaId").value = a.id;
+    $("agendaTitle").value = a.title;
+    $("agendaDesc").value = a.description;
+    $("agendaDefault").checked = a.defaultChecked;
+    $("agendaSaveBtn").textContent = "안건 수정 저장";
+    $("agendaCancelBtn").hidden = false;
+    try { $("agendaForm").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+  }
+
+  function applyAgendaResult(res, msg) {
+    if (res && Array.isArray(res.agendas)) {
+      state.adminAgendas = res.agendas.map(normalizeAgenda).filter(function (a) { return !!a.id; });
+      state.agendas = state.adminAgendas;
+      state.agendasLoaded = true;
+    }
+    renderAgendaAdmin();
+    renderAgendaList();
+    if (state.loaded) renderAdmin();
+    if (msg) toast(msg, 3000);
+  }
+
+  function saveAgendaRequest(payload, done, fail) {
+    if (!state.live) {
+      var list = demoAgendas();
+      if (!payload.id) {
+        var maxNo = 0, maxSeq = 0;
+        list.forEach(function (a) {
+          if (a.no > maxNo) maxNo = a.no;
+          var m = /^A(\d+)$/.exec(String(a.id).toUpperCase());
+          if (m && Number(m[1]) > maxSeq) maxSeq = Number(m[1]);
+        });
+        list.push(normalizeAgenda({
+          id: "A" + (maxSeq + 1), no: maxNo + 1,
+          title: payload.title, description: payload.desc || "",
+          status: "active", defaultChecked: payload.defaultChecked !== false
+        }));
+      } else {
+        list = list.map(function (a) {
+          if (a.id !== payload.id) return a;
+          return normalizeAgenda({
+            id: a.id, no: a.no,
+            title: payload.title === undefined ? a.title : payload.title,
+            description: payload.desc === undefined ? a.description : payload.desc,
+            status: payload.status === undefined ? a.status : payload.status,
+            defaultChecked: payload.defaultChecked === undefined ? a.defaultChecked : payload.defaultChecked
+          });
+        });
+      }
+      lsSet(LS_DEMO_AGENDA, list);
+      if (done) done({ ok: true, agendas: list });
+      return;
+    }
+    var body = { action: "saveAgenda", pin: state.pin };
+    Object.keys(payload).forEach(function (k) { body[k] = payload[k]; });
+    apiPost(body).then(done).catch(fail || function (err) {
+      toast("저장 실패: " + (err.message || "네트워크 오류"), 5200);
+    });
+  }
+
+  function onAgendaSubmit(e) {
+    if (e) e.preventDefault();
+    var id = ($("agendaId").value || "").trim();
+    var title = ($("agendaTitle").value || "").trim();
+    var desc = ($("agendaDesc").value || "").trim();
+    var def = $("agendaDefault").checked;
+    if (!title) { toast("안건 제목을 적어 주세요."); $("agendaTitle").focus(); return; }
+
+    var btn = $("agendaSaveBtn");
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "저장 중…";
+    var payload = id
+      ? { id: id, title: title, desc: desc, defaultChecked: def }
+      : { title: title, desc: desc, defaultChecked: def };
+    var finish = function (msg) {
+      return function (res) {
+        btn.disabled = false;
+        btn.textContent = label;
+        resetAgendaForm();
+        applyAgendaResult(res, msg);
+      };
+    };
+    saveAgendaRequest(payload, finish(id ? "안건을 수정했습니다." : "안건을 추가했습니다."), function (err) {
+      btn.disabled = false;
+      btn.textContent = label;
+      toast("저장 실패: " + (err.message || "네트워크 오류"), 5200);
+    });
+  }
+
+  function toggleAgendaStatus(id) {
+    var a = findAdminAgenda(id);
+    if (!a) return;
+    var next = a.status === "closed" ? "active" : "closed";
+    saveAgendaRequest({ id: id, status: next }, function (res) {
+      applyAgendaResult(res, next === "closed"
+        ? "마감했습니다. 방문자 화면에서는 숨겨지고 기록만 남습니다."
+        : "다시 열었습니다. 방문자 화면에 표시됩니다.");
+    });
+  }
+
+  /* ---------------- 관리자 · 공지 등록 ---------------- */
+
+  function saveNoticeRequest(p, done, fail) {
+    if (!state.live) {
+      var list = lsGet(LS_DEMO_NOTICE, []);
+      list.push({
+        id: "demo-n-" + Date.now(), date: p.date || todayIso(),
+        tag: p.tag, title: p.title, body: p.body, publish: p.publish !== false
+      });
+      lsSet(LS_DEMO_NOTICE, list);
+      if (done) done({ ok: true, notices: list.filter(function (n) { return n.publish !== false; }) });
+      return;
+    }
+    apiPost({
+      action: "saveNotice", pin: state.pin,
+      date: p.date, tag: p.tag, title: p.title, body: p.body, publish: p.publish
+    }).then(done).catch(fail || function (err) {
+      toast("등록 실패: " + (err.message || "네트워크 오류"), 5200);
+    });
+  }
+
+  function onNoticeSubmit(e) {
+    if (e) e.preventDefault();
+    var title = ($("noticeTitle").value || "").trim();
+    var bodyTxt = ($("noticeBody").value || "").trim();
+    var tag = $("noticeTag").value || "공지";
+    var date = $("noticeDate").value || todayIso();
+    var publish = $("noticePublish").checked;
+    if (!title) { toast("공지 제목을 적어 주세요."); $("noticeTitle").focus(); return; }
+    if (!bodyTxt) { toast("공지 내용을 적어 주세요."); $("noticeBody").focus(); return; }
+
+    var btn = $("noticeSaveBtn");
+    btn.disabled = true;
+    btn.textContent = "등록 중…";
+    saveNoticeRequest({ title: title, body: bodyTxt, tag: tag, date: date, publish: publish }, function (res) {
+      btn.disabled = false;
+      btn.textContent = "공지 등록";
+      $("noticeTitle").value = "";
+      $("noticeBody").value = "";
+      $("noticeDate").value = todayIso();
+      if (res && Array.isArray(res.notices)) {
+        window.__remoteNotices = res.notices.map(normalizeNotice).filter(function (n) { return !!n.title; });
+      }
+      setTimeout(renderNotices, 0);
+      toast("공지를 등록했습니다. '공지·자료' 탭에서 확인하세요.", 3600);
+    }, function (err) {
+      btn.disabled = false;
+      btn.textContent = "공지 등록";
+      toast("등록 실패: " + (err.message || "네트워크 오류"), 5200);
+    });
   }
 
   function tryPin() {
@@ -724,11 +1100,8 @@
       btn.disabled = false;
       btn.textContent = "열기";
       state.pin = pin;
-      state.signatures = res.signatures || [];
-      state.feedback = res.feedback || [];
-      state.loaded = true;
       $("pinInput").value = "";
-      renderAdmin();
+      applyAdminData(res);
     }).catch(function (err) {
       btn.disabled = false;
       btn.textContent = "열기";
@@ -741,24 +1114,72 @@
   }
 
   /* ---------------- 인쇄용 연명부 ---------------- */
+  /** 연명부에 실을 안건 ID 순서 (관리 목록 + 접수에만 있는 ID) */
+  function printAgendaIds(sigs) {
+    var ids = [], seen = {};
+    agendaSource().forEach(function (a) {
+      if (a.id && !seen[a.id]) { seen[a.id] = true; ids.push(a.id); }
+    });
+    sigs.forEach(function (s) {
+      (s.agendas || []).forEach(function (id) {
+        if (id && !seen[id]) { seen[id] = true; ids.push(id); }
+      });
+    });
+    return ids;
+  }
+
   function buildPrint(sigs, title) {
+    var ids = printAgendaIds(sigs);
+    var map = agendaMap();
+    var compact = ids.length > 6;   // 안건이 7개 이상이면 한 열에 번호로 표시
+
     var rows = sigs.map(function (s, i) {
       var ag = s.agendas || [];
+      var agendaCells = "";
+      if (compact) {
+        var nums = [];
+        ag.forEach(function (id) {
+          var idx = ids.indexOf(id);
+          if (idx >= 0) nums.push(idx + 1);
+        });
+        agendaCells = "<td>" + esc(nums.join(",")) + "</td>";
+      } else {
+        ids.forEach(function (id) {
+          agendaCells += "<td>" + (ag.indexOf(id) >= 0 ? "○" : "") + "</td>";
+        });
+      }
       return "<tr>" +
         "<td>" + (i + 1) + "</td>" +
         '<td class="txt">' + esc(s.room || "") + "</td>" +
         '<td class="txt">' + esc(s.shop || "") + "</td>" +
         '<td class="txt">' + esc(s.owner || "") + "</td>" +
         '<td class="txt">' + esc(s.phone || "") + "</td>" +
-        "<td>" + (ag.indexOf("A1") >= 0 ? "○" : "") + "</td>" +
-        "<td>" + (ag.indexOf("A2") >= 0 ? "○" : "") + "</td>" +
+        agendaCells +
         "<td>" + (s.privacy ? "동의" : "") + "</td>" +
         '<td class="sig-cell">' + (s.sig ? '<img src="' + s.sig + '" alt="">' : "") + "</td>" +
       "</tr>";
     }).join("");
 
-    var a1 = countAgenda(sigs, "A1");
-    var a2 = countAgenda(sigs, "A2");
+    var counts = ids.map(function (id, i) {
+      return "안건" + (i + 1) + " " + countAgenda(sigs, id) + "개소";
+    }).join(" · ");
+
+    var agendasHtml = ids.length
+      ? '<div class="pr-agenda"><ul>' + ids.map(function (id, i) {
+          return "<li><b>안건" + (i + 1) + "</b> " + esc(map[id] ? map[id].title : id) + "</li>";
+        }).join("") + "</ul></div>"
+      : "";
+
+    var colgroup = compact
+      ? '<col style="width:6%"><col style="width:11%"><col style="width:18%"><col style="width:10%">' +
+        '<col style="width:14%"><col style="width:10%"><col style="width:7%"><col style="width:24%">'
+      : '<col style="width:6%"><col style="width:12%"><col style="width:19%"><col style="width:10%"><col style="width:14%">' +
+        ids.map(function () { return '<col style="width:' + (19 / (ids.length || 1)).toFixed(1) + '%">'; }).join("") +
+        '<col style="width:7%"><col style="width:13%">';
+
+    var headAgenda = compact
+      ? "<th>동의<br>안건</th>"
+      : ids.map(function (id, i) { return "<th>안건<br>" + (i + 1) + "</th>"; }).join("");
 
     var html =
       '<div class="pr-head">' +
@@ -770,21 +1191,20 @@
         "<tr><th>제출(작성)</th><td>에코시티 포레나 상가번영회 회장 " + esc(CFG.chairName || "안일") +
           " · " + esc(CFG.chairPhone || "") + "</td></tr>" +
         "<tr><th>수신</th><td>에코시티 포레나 상가 관리단(관리사무소) 귀중</td></tr>" +
-        "<tr><th>접수 현황</th><td>전체 " + sigs.length + "개소 · 안건1 동의 " + a1 + "개소 · 안건2 동의 " + a2 + "개소</td></tr>" +
+        "<tr><th>접수 현황</th><td>전체 " + sigs.length + "개소" + (counts ? " · " + counts : "") + "</td></tr>" +
       "</table>" +
       '<p class="pr-desc">' +
         "본 연명부는 상가번영회 포털(전자서명)을 통해 접수된 동의 내용을 출력한 것으로, 각 점포 대표자가 직접 입력하고 자필 서명한 내용을 그대로 수록하였습니다. " +
-        "안건1은 상가번영회 회장(안일) 선출 추인, 안건2는 관리비 장부 공개 및 주차수익 공용관리비 차감 공동 요구입니다. " +
+        "표의 ○표는 해당 안건에 동의한 점포이며, 안건별 내용은 아래와 같습니다. " +
         "수집된 개인정보는 동의서 제출 목적으로만 사용하며, 안건 처리 완료 후 파기합니다." +
       "</p>" +
+      agendasHtml +
       '<table class="pr-table">' +
-        "<colgroup>" +
-          '<col style="width:7%"><col style="width:11%"><col style="width:18%"><col style="width:11%">' +
-          '<col style="width:15%"><col style="width:6%"><col style="width:6%"><col style="width:7%"><col style="width:19%">' +
-        "</colgroup>" +
+        "<colgroup>" + colgroup + "</colgroup>" +
         "<thead><tr>" +
           "<th>연번</th><th>호수</th><th>상호</th><th>대표자</th><th>연락처</th>" +
-          "<th>안건<br>1</th><th>안건<br>2</th><th>개인정보<br>동의</th><th>자필 서명</th>" +
+          headAgenda +
+          "<th>개인정보<br>동의</th><th>자필 서명</th>" +
         "</tr></thead>" +
         "<tbody>" + rows + "</tbody>" +
       "</table>" +
@@ -793,7 +1213,7 @@
         '<div class="pr-sign">' + esc(todayKr()) + "　　에코시티 포레나 상가번영회 회장　" +
           esc(CFG.chairName || "안일") + "　(서명 또는 직인)</div>" +
       "</div>" +
-      '<p class="pr-note">※ 안건1 동의 ' + a1 + "개소 / 안건2 동의 " + a2 + "개소 / 전체 " + sigs.length + "개소. " +
+      '<p class="pr-note">※ ' + (counts || "") + (counts ? " / " : "") + "전체 " + sigs.length + "개소. " +
         "행정 인쇄 시 [인쇄] 대화상자에서 '여백 없음' 또는 기본 여백으로 두시고, 배율 100%로 출력해 주세요.</p>";
 
     $("printRoot").innerHTML = html;
@@ -819,15 +1239,16 @@
     var list = state.signatures.slice();
     list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
     if (!list.length) { toast("내려받을 자료가 없습니다."); return; }
-    var head = ["연번", "접수시각", "호수", "상호", "대표자", "연락처", "안건1(회장추인)", "안건2(관리비공개)", "개인정보동의", "서명파일유무"];
+    var agendaIds = printAgendaIds(list);
+    var head = ["연번", "접수시각", "호수", "상호", "대표자", "연락처"]
+      .concat(agendaIds.map(function (id, i) { return "안건" + (i + 1) + "_" + agendaShort(id); }))
+      .concat(["개인정보동의", "서명파일유무"]);
     var lines = [head.join(",")];
     list.forEach(function (s, i) {
       var ag = s.agendas || [];
-      var cells = [
-        i + 1, fmtAtFull(s.at), s.room || "", s.shop || "", s.owner || "", s.phone || "",
-        ag.indexOf("A1") >= 0 ? "O" : "", ag.indexOf("A2") >= 0 ? "O" : "",
-        s.privacy ? "동의" : "", s.sig ? "있음" : "없음"
-      ];
+      var cells = [i + 1, fmtAtFull(s.at), s.room || "", s.shop || "", s.owner || "", s.phone || ""]
+        .concat(agendaIds.map(function (id) { return ag.indexOf(id) >= 0 ? "O" : ""; }))
+        .concat([s.privacy ? "동의" : "", s.sig ? "있음" : "없음"]);
       lines.push(cells.map(function (c) {
         var v = String(c == null ? "" : c);
         return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
@@ -862,7 +1283,9 @@
       state.live = true;
       state.loaded = false;
       state.noticesLoaded = false;
+      state.agendasLoaded = false;
       refreshMode();
+      loadAgendas();
       btn.disabled = false;
       btn.textContent = "연결 테스트 후 저장";
       $("configSnippet").textContent = '// config.js\nwindow.FORENA_CONFIG = {\n  apiUrl: "' + url + '",\n  ...\n};';
@@ -937,6 +1360,22 @@
     $("reloadBtn").addEventListener("click", function () { state.loaded = false; loadAdmin(); });
     $("searchInput").addEventListener("input", function () { if (state.loaded) renderAdmin(); });
     $("apiSaveBtn").addEventListener("click", saveApi);
+
+    // 안건 관리·공지 등록
+    if ($("agendaForm")) $("agendaForm").addEventListener("submit", onAgendaSubmit);
+    if ($("agendaCancelBtn")) $("agendaCancelBtn").addEventListener("click", resetAgendaForm);
+    if ($("noticeForm")) $("noticeForm").addEventListener("submit", onNoticeSubmit);
+    if ($("agendaAdminList")) {
+      $("agendaAdminList").addEventListener("click", function (e) {
+        var t = e.target;
+        while (t && t !== this && !t.getAttribute) t = t.parentNode;
+        if (!t || t === this) return;
+        var editId = t.getAttribute("data-ag-edit");
+        if (editId) { editAgenda(editId); return; }
+        var toggleId = t.getAttribute("data-ag-toggle");
+        if (toggleId) toggleAgendaStatus(toggleId);
+      });
+    }
     $("apiClearBtn").addEventListener("click", function () {
       try { localStorage.removeItem(LS_API); } catch (e) {}
       $("apiInput").value = "";
@@ -956,6 +1395,8 @@
     var h = (location.hash || "").replace("#", "");
     switchTab(TABS.indexOf(h) >= 0 ? h : "sign", true);
 
+    renderAgendaList();
+    loadAgendas();
     renderNotices();
   }
 

@@ -8,8 +8,19 @@
 <meta name="description" content="에코시티 포레나 상가번영회 공식 포털 — 전자서명·동의, 공지·관리비 자료실, 상인 건의함">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="assets/style.css?v=20261201e">
-<script src="config.js?v=20261201e"></script>
+
+<!-- 홈 화면에 바로가기(앱처럼 설치) -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="포레나 번영회">
+
+<link rel="stylesheet" href="assets/style.css?v=20261201f">
+<script src="config.js?v=20261201f"></script>
 </head>
 <body>
 
@@ -64,25 +75,28 @@
         <div class="card">
           <h3 class="block-title"><span class="step">1</span> 동의할 안건을 선택해 주세요</h3>
 
-          <label class="agenda">
-            <input type="checkbox" name="agenda" value="A1" checked>
-            <span class="agenda-body">
-              <span class="agenda-no">안건 1</span>
-              <span class="agenda-title">에코시티 포레나 상가번영회 회장(안일) 선출 추인 동의</span>
-              <span class="agenda-desc">전임 회장 사임에 따라 후임 회장으로 선출된 <strong>안일</strong> 님의 취임을 추인합니다.</span>
-            </span>
-          </label>
+          <div id="agendaList" class="agenda-list">
+            <!-- 서버 연결 전 기본 안건 — 연결되면 위 목록이 서버 안건으로 바뀝니다 -->
+            <label class="agenda">
+              <input type="checkbox" name="agenda" value="A1" checked>
+              <span class="agenda-body">
+                <span class="agenda-no">안건 1</span>
+                <span class="agenda-title">에코시티 포레나 상가번영회 회장(안일) 선출 추인 동의</span>
+                <span class="agenda-desc">전임 회장 사임에 따라 후임 회장으로 선출된 안일 님의 취임을 추인합니다.</span>
+              </span>
+            </label>
 
-          <label class="agenda">
-            <input type="checkbox" name="agenda" value="A2" checked>
-            <span class="agenda-body">
-              <span class="agenda-no">안건 2</span>
-              <span class="agenda-title">관리비 장부 공개 및 주차수익 공용관리비 차감 공동 요구</span>
-              <span class="agenda-desc">집합건물법 제26조에 따른 관리비·주차수익 장부 공개와, 주차장 유지비의 수익금 우선 차감을 관리단에 공동으로 요구합니다.</span>
-            </span>
-          </label>
+            <label class="agenda">
+              <input type="checkbox" name="agenda" value="A2" checked>
+              <span class="agenda-body">
+                <span class="agenda-no">안건 2</span>
+                <span class="agenda-title">관리비 장부 공개 및 주차수익 공용관리비 차감 공동 요구</span>
+                <span class="agenda-desc">집합건물법 제26조에 따른 관리비·주차수익 장부 공개와, 주차장 유지비의 수익금 우선 차감을 관리단에 공동으로 요구합니다.</span>
+              </span>
+            </label>
+          </div>
 
-          <p class="hint">두 안건 모두 동의하시면 그대로 두시면 됩니다. 하나만 동의하셔도 됩니다.</p>
+          <p class="hint" id="agendaHint">모두 동의하시면 그대로 두시면 됩니다. 일부만 동의하셔도 됩니다.</p>
           <p class="err" id="errAgenda" hidden>안건을 하나 이상 선택해 주세요.</p>
         </div>
 
@@ -260,6 +274,71 @@
         </div>
 
         <div class="card">
+          <h3 class="block-title">📝 안건 관리 <span class="block-sub">전자서명 화면 안건</span></h3>
+          <p class="hint">여기서 추가한 안건이 상인들 전자서명 화면에 <b>바로</b> 나옵니다. 마감하면 방문자에게는 보이지 않고 접수 기록에만 남습니다.</p>
+          <p class="hint is-warn" id="agendaAdminNote" hidden>구글 Apps Script를 <b>새 버전으로 한 번 배포</b>하면 이 기능이 켜집니다. (SETUP.md 맨 아래 '기능 업데이트' 참고)</p>
+          <div id="agendaAdminList" class="ag-list"></div>
+
+          <form id="agendaForm" class="mini-form" novalidate>
+            <input type="hidden" id="agendaId">
+            <div class="field">
+              <label for="agendaTitle">안건 제목 <em>*</em></label>
+              <input type="text" id="agendaTitle" maxlength="160" placeholder="예: 12월 정기총회 소집 동의">
+            </div>
+            <div class="field">
+              <label for="agendaDesc">간단한 설명 <span class="opt">(선택)</span></label>
+              <textarea id="agendaDesc" rows="3" maxlength="600" placeholder="어떤 내용인지 한두 줄로 적어 주세요. 서명 화면에 함께 보입니다."></textarea>
+            </div>
+            <label class="check-inline">
+              <input type="checkbox" id="agendaDefault" checked>
+              <span>서명 화면에서 기본으로 체크</span>
+            </label>
+            <div class="admin-toolbar">
+              <button type="submit" class="btn btn-primary" id="agendaSaveBtn">안건 추가</button>
+              <button type="button" class="btn btn-ghost" id="agendaCancelBtn" hidden>수정 취소</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 class="block-title">📢 공지 등록 <span class="block-sub">공지·자료 탭</span></h3>
+          <p class="hint">구글 시트를 열지 않아도 여기서 바로 공지를 올릴 수 있습니다.</p>
+          <p class="hint is-warn" id="noticeAdminNote" hidden>구글 Apps Script를 <b>새 버전으로 한 번 배포</b>하면 이 기능이 켜집니다. (SETUP.md 맨 아래 '기능 업데이트' 참고)</p>
+
+          <form id="noticeForm" class="mini-form" novalidate>
+            <div class="two-col">
+              <div class="field">
+                <label for="noticeTag">구분</label>
+                <select id="noticeTag">
+                  <option value="공지">공지</option>
+                  <option value="법률안내">법률안내</option>
+                  <option value="자료">자료</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="noticeDate">게시일</label>
+                <input type="date" id="noticeDate">
+              </div>
+            </div>
+            <div class="field">
+              <label for="noticeTitle">제목 <em>*</em></label>
+              <input type="text" id="noticeTitle" maxlength="200" placeholder="예: 12월 정기총회 안내">
+            </div>
+            <div class="field">
+              <label for="noticeBody">내용 <em>*</em></label>
+              <textarea id="noticeBody" rows="6" maxlength="4000" placeholder="두 번 줄바꿈하면 문단이 나뉩니다."></textarea>
+            </div>
+            <label class="check-inline">
+              <input type="checkbox" id="noticePublish" checked>
+              <span>포털에 바로 공개</span>
+            </label>
+            <div class="admin-toolbar">
+              <button type="submit" class="btn btn-primary" id="noticeSaveBtn">공지 등록</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
           <div class="field">
             <label for="searchInput">검색 (호수·상호·성명)</label>
             <input type="search" id="searchInput" placeholder="예: 136">
@@ -321,7 +400,15 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/data.js?v=20261201e"></script>
-<script src="assets/app.js?v=20261201e"></script>
+<script src="assets/data.js?v=20261201f"></script>
+<script src="assets/app.js?v=20261201f"></script>
+<script>
+  // 홈 화면에 추가한 앱이 오프라인에서도 열리도록 서비스 워커 등록 (https 에서만)
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>

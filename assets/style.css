@@ -209,7 +209,7 @@ main {
 }
 .field .opt { font-weight: 500; color: var(--ink-3); font-size: 12px; }
 
-input[type="text"], input[type="tel"], input[type="password"], input[type="url"], input[type="search"], textarea {
+input[type="text"], input[type="tel"], input[type="password"], input[type="url"], input[type="search"], input[type="date"], textarea {
   width: 100%;
   font-family: inherit;
   font-size: 16px;           /* iOS 확대 방지 */
@@ -233,6 +233,10 @@ input.is-error, textarea.is-error { border-color: var(--warn); background: #fffa
 
 .hint { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.55; }
 .hint.center { text-align: center; }
+.hint.is-warn {
+  background: #fff6e6; color: #7a4b00;
+  border-radius: var(--radius-sm); padding: 9px 11px;
+}
 .err {
   margin: 6px 0 0;
   font-size: 12.5px; font-weight: 700; color: var(--warn);
@@ -475,6 +479,66 @@ input.is-error, textarea.is-error { border-color: var(--warn); background: #fffa
 .fb-item p { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-2); white-space: pre-wrap; }
 .tag.private { background: var(--warn-soft); color: var(--warn); }
 
+/* ---------- 관리자 · 안건/공지 관리 ---------- */
+.block-sub { font-size: 11.5px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+.ag-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+.ag-row {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: flex-start; justify-content: space-between;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 11px 12px; background: #fbfcfe;
+}
+.ag-row.is-closed { background: #f4f5f7; }
+.ag-row.is-closed b { color: var(--ink-3); }
+.ag-row-main { display: flex; gap: 9px; align-items: flex-start; min-width: 0; flex: 1 1 240px; }
+.ag-no {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--navy); color: #fff; font-size: 12px; font-weight: 700;
+  display: grid; place-items: center;
+}
+.ag-row.is-closed .ag-no { background: #9aa4b3; }
+.ag-row-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ag-row-text b { font-size: 14px; line-height: 1.45; color: var(--ink); word-break: keep-all; }
+.ag-sub { font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+.ag-row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tag.live { background: var(--ok-soft); color: var(--ok); }
+.tag.closed { background: #eceff4; color: var(--ink-3); }
+
+.mini-form { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.check-inline {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+  padding: 4px 0 14px; cursor: pointer;
+}
+.check-inline input { flex: 0 0 auto; width: 21px; height: 21px; accent-color: var(--blue); cursor: pointer; }
+
+select {
+  width: 100%;
+  font-family: inherit; font-size: 16px; color: var(--ink);
+  background-color: #fbfcfe;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 13px 40px 13px 13px;
+  min-height: 50px;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%237c8798' d='M6 8 0 0h12z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+select:focus {
+  outline: 0; border-color: var(--blue); background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(31, 92, 171, .12);
+}
+
+.stat-grid.wide { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.stat-grid.wide .stat span { font-size: 11px; }
+
+@media (max-width: 430px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+
 .snippet { margin-top: 12px; }
 .snippet summary { font-size: 12.5px; color: var(--blue); cursor: pointer; padding: 6px 0; }
 .snippet pre {
@@ -561,6 +625,9 @@ input.is-error, textarea.is-error { border-color: var(--warn); background: #fffa
   }
   .pr-meta th { background: #f0f0f0; width: 22%; font-weight: 700; }
   .pr-desc { font-size: 8pt; line-height: 1.5; margin: 0 0 3mm; color: #222; }
+  .pr-agenda { font-size: 7.8pt; line-height: 1.45; margin: 0 0 2.5mm; color: #111; }
+  .pr-agenda ul { margin: 0; padding-left: 4mm; }
+  .pr-agenda li { margin-bottom: 0.6mm; }
 
   table.pr-table {
     width: 100%;
